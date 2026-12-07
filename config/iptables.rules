@@ -1,0 +1,47 @@
+*filter
+:INPUT DROP [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT ACCEPT [0:0]
+
+# --- POLICY 1 --- 
+#Enable stateful packet tracking
+-A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+
+# --- POLICY 2 ---
+#Allow SSH from IT Admin subnet
+-A FORWARD -s 10.10.30.0/24 -p tcp --dport 22 -m conntrack --ctstate NEW -j ACCEPT
+
+#Block SSH from all other subnets
+-A FORWARD -p tcp --dport 22 -m conntrack --ctstate NEW -j DROP
+
+# --- POLICY 3 ---
+#Juice Shop Rules
+
+#Allow Student subnet to access Juice Shop via HTTP
+-A FORWARD -s 10.10.10.0/24 -d 10.10.40.80 -p tcp --dport 8080 -m conntrack --ctstate NEW -j ACCEPT
+#Allow Faculty subnet to access Juice Shop via HTTP
+-A FORWARD -s 10.10.20.0/24 -d 10.10.40.80 -p tcp --dport 8080 -m conntrack --ctstate NEW -j ACCEPT
+#Allow IT Admin subnet to access Juice Shop via HTTP
+-A FORWARD -s 10.10.30.0/24 -d 10.10.40.80 -p tcp --dport 8080 -m conntrack --ctstate NEW -j ACCEPT
+#Allow WAF to communicate with Juice Shop backend
+-A FORWARD -s 10.10.40.80 -d 10.10.40.81 -p tcp --dport 3000 -j ACCEPT
+
+#Grading Database Rules
+
+#Allow Faculty subnet to access Grading Database via port 5432
+-A FORWARD -s 10.10.20.0/24 -d 10.10.40.100 -p tcp --dport 5432 -m conntrack --ctstate NEW -j ACCEPT
+
+#Allow IT Admin subnet to access Grading Database
+-A FORWARD -s 10.10.30.0/24 -d 10.10.40.100 -p tcp --dport 5432 -m conntrack --ctstate NEW -j ACCEPT
+
+#Block Grading Database access from all other subnets
+# Allow Faculty
+-A FORWARD -s 10.10.20.0/24 -d 10.10.40.100 -p tcp --dport 5432 -j ACCEPT
+
+# Allow IT Admin
+-A FORWARD -s 10.10.30.0/24 -d 10.10.40.100 -p tcp --dport 5432 -j ACCEPT
+
+# Block everyone else
+-A FORWARD -d 10.10.40.100 -p tcp --dport 5432 -j DROP
+
+COMMIT
