@@ -6,6 +6,8 @@ topology:
     router:
       kind: linux
       image: alpine:latest
+      binds:
+        - ./config/iptables.rules:/etc/iptables.rules
       exec:
         - apk add --no-cache iptables
         # TODO: Configure router interfaces (eth1-eth4), ipv4 forwarding, gateway IPs (.1), and iptables filter policies
